@@ -17,6 +17,7 @@ committed.
   under `/project-python/` with no failed local assets. Signup was enabled.
 - The live public API finds all four user tables and denies anonymous reads on
   each with HTTP 401 / PostgreSQL `42501`.
+- GitHub Pages reports `build_type: workflow` and the expected project URL.
 - The migration was reviewed: all four user tables enable Row Level Security;
   policies and grants scope access to the signed-in user. The visit and deletion
   functions derive identity from `auth.uid()` and use a fixed search path.
@@ -36,9 +37,9 @@ committed.
    `https://vmv09.github.io/project-python/reset-password/`. Keep the matching
    `http://localhost:4321/` sign-in and reset URLs for local development. Keep
    Email signup and Confirm Email enabled.
-3. In GitHub **Settings → Pages**, select **GitHub Actions** as the source. Review
-   branch protection and required checks before merging. The workflows deploy
-   only a validated push to `main`.
+3. GitHub Pages already uses **GitHub Actions** as its source. Review branch
+   protection and required checks before merging. The workflows deploy only a
+   validated push to `main`.
 4. Schedule [`retention.sql`](../supabase/retention.sql) to run daily in a private
    database job. Otherwise the documented 90-day activity cleanup will not run.
 
