@@ -1,0 +1,13 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import { getCatalog, renderMarkdown, renderPython } from '../lib/content';
+
+const includeFixtures = (import.meta.env.DEV && import.meta.env.PUBLIC_SHOW_DEV_FIXTURES === '1') || __BUILD_WITH_FIXTURES__;
+const catalog = getCatalog(includeFixtures);
+if (catalog.errors.length) throw new Error(catalog.errors.join('\n'));
+const concept = catalog.published[0];
+const conceptHtml = concept ? await renderMarkdown(concept.body, concept, catalog.published) : '';
+const challengeHtml = concept ? await renderMarkdown(concept.challenge, concept, catalog.published) : '';
+const codeHtml = concept ? await renderPython(concept.implementationCode) : '';
+---
+<AppShell title={concept?.title ?? 'Learning library'} catalog={catalog} concept={concept} conceptHtml={conceptHtml} challengeHtml={challengeHtml} codeHtml={codeHtml} />
