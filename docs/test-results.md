@@ -16,6 +16,6 @@ Visual review compared the fixture screenshots with the supplied reference image
 
 ## Checks requiring live services
 
-- Supabase signup, email confirmation, recovery, synced progress, Row Level Security, analytics and account deletion need a configured Supabase project. The migration and UI are present, but these flows have not been verified against a live project.
+- The Supabase project is configured for the local preview and all four user tables deny anonymous API reads. Signup, email confirmation, recovery, synced progress, two-user Row Level Security isolation, analytics and account deletion have not been verified end to end with live accounts.
 - GitHub Actions and Pages deployment need the remote repository to receive the feature branch, a reviewed merge to `main`, and the repository settings described in [setup](setup.md).
 - The owner's conceptbase documents currently lack publication metadata and complete challenges. The production curriculum intentionally remains empty until the owner publishes a concept and links a reviewed Python implementation.

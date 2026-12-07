@@ -34,6 +34,7 @@ npm run dev
 The public curriculum and browser Python editor work without Supabase. For deployment and environment settings, see [setup](docs/setup.md). For data handling, see [privacy](docs/privacy.md).
 
 See [verification results](docs/test-results.md) and the [interface screenshots](website/screenshots/desktop-top.png).
+For the production rollout, see [deployment readiness](docs/deployment-readiness.md).
 
 ## Methodology
 
