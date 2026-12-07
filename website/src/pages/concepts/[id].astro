@@ -1,0 +1,18 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { getCatalog, renderMarkdown, renderPython, type Concept, type Catalog } from '../../lib/content';
+
+export function getStaticPaths() {
+  const includeFixtures = (import.meta.env.DEV && import.meta.env.PUBLIC_SHOW_DEV_FIXTURES === '1') || __BUILD_WITH_FIXTURES__;
+  const catalog = getCatalog(includeFixtures);
+  if (catalog.errors.length) throw new Error(catalog.errors.join('\n'));
+  return catalog.published.map((concept) => ({ params: { id: concept.id }, props: { concept, catalog } }));
+}
+
+type Props = { concept: Concept; catalog: Catalog };
+const { concept, catalog } = Astro.props;
+const conceptHtml = await renderMarkdown(concept.body, concept, catalog.published);
+const challengeHtml = await renderMarkdown(concept.challenge, concept, catalog.published);
+const codeHtml = await renderPython(concept.implementationCode);
+---
+<AppShell title={concept.title} catalog={catalog} concept={concept} conceptHtml={conceptHtml} challengeHtml={challengeHtml} codeHtml={codeHtml} />

@@ -1,0 +1,159 @@
+---
+import type { Catalog, Concept } from '../lib/content';
+import { CATEGORIES, searchText } from '../lib/content';
+import { HeaderTools } from '../components/HeaderTools';
+import PythonRunner from '../components/python/PythonRunner';
+import ProgressControls from '../components/auth/ProgressControls';
+import '../styles/global.css';
+import 'katex/dist/katex.min.css';
+
+type Props = {
+  title: string;
+  catalog: Catalog;
+  concept?: Concept;
+  conceptHtml?: string;
+  challengeHtml?: string;
+  codeHtml?: string;
+};
+const { title, catalog, concept, conceptHtml = '', challengeHtml = '', codeHtml = '' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const searchItems = catalog.published.map((item) => ({ id: item.id, title: item.title, category: item.category, description: item.description, text: searchText(item) }));
+const currentIndex = concept ? catalog.published.findIndex((item) => item.id === concept.id) : -1;
+const previous = currentIndex > 0 ? catalog.published[currentIndex - 1] : undefined;
+const next = currentIndex >= 0 ? catalog.published[currentIndex + 1] : undefined;
+const currentCategory = concept?.category ?? 'Foundations';
+const sidebarCategories = concept?.fixture
+  ? [CATEGORIES[0], CATEGORIES[1], CATEGORIES[2], CATEGORIES[5], CATEGORIES[3], CATEGORIES[4], CATEGORIES[6], CATEGORIES[7]]
+  : CATEGORIES;
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111217" />
+    <meta name="description" content="A concept-driven environment for learning Python beyond syntax." />
+    <title>{title} · project.python</title>
+    <script is:inline>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('project-python:theme') === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.sidebarCollapsed = localStorage.getItem('project-python:sidebar-collapsed') === 'true' ? 'true' : 'false';
+      } catch { /* Browser storage may be unavailable. */ }
+    </script>
+  </head>
+  <body>
+    <div class="app-frame">
+      <header class="app-header">
+        <a class="brand" href={base} aria-label="project.python home">
+          <svg class="brand-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" role="img" aria-label="Terminal icon"><rect x="2.5" y="2.5" width="23" height="23" rx="5" stroke="currentColor" stroke-width="3"/><path d="m8.3 10 4.4 4-4.4 4M14.6 18h5.1" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>project.python</span>
+        </a>
+        <HeaderTools client:load items={searchItems} base={base} />
+      </header>
+      <div class="app-body">
+        <div class="mobile-sidebar-backdrop" id="sidebar-backdrop"></div>
+        <aside class="sidebar" id="curriculum-navigation" aria-label="Curriculum navigation">
+          <div class="sidebar-head"><span>EXPLORE</span><button type="button" class="sidebar-collapse" aria-label="Collapse curriculum navigation" title="Collapse sidebar">‹</button><button type="button" class="sidebar-close" aria-label="Close curriculum navigation">×</button></div>
+          <nav>
+            {sidebarCategories.map((category) => {
+              const categoryConcepts = catalog.published.filter((item) => item.category === category);
+              return <details class="category-group" open={category === currentCategory}>
+                <summary class:list={['category-label', { active: category === currentCategory }]}>{category}</summary>
+                {categoryConcepts.length > 0 && <ul class="concept-list">
+                  {categoryConcepts.map((item) => <li><a href={`${base}concepts/${item.id}/`} class:list={['concept-link', { selected: item.id === concept?.id }]} aria-current={item.id === concept?.id ? 'page' : undefined}><span class="concept-dot"></span>{item.fixture ? 'Object model' : item.title}</a></li>)}
+                  {concept?.fixture && category === 'Foundations' && ['Mutability', 'Reassignment', 'Copy semantics', 'Functions', 'Data structures'].map((label) => <li class="planned-link" aria-label={`${label}, planned`}>{label}</li>)}
+                </ul>}
+              </details>;
+            })}
+            {catalog.drafts.length > 0 && <div class="draft-group"><div class="draft-heading">IN PROGRESS</div><ul>{catalog.drafts.map((draft) => <li><span>{draft.title}</span><small>Draft</small></li>)}</ul></div>}
+          </nav>
+        </aside>
+        <main class="main-content" id="main-content">
+          {concept ? <>
+            <div class="concept-eyebrow">{concept.category.toUpperCase()} / {concept.number}</div>
+            <div class="concept-heading-row"><div><h1>{concept.title}</h1><p class="concept-description">{concept.description}</p></div><ProgressControls client:load conceptId={concept.id} /></div>
+            {concept.fixture && <p class="fixture-label">Development fixture · excluded from production</p>}
+            <div class="tab-list" role="tablist" aria-label="Concept views">
+              <button type="button" id="tab-concept" class="tab-button" role="tab" aria-controls="panel-concept" aria-selected="true">Concept</button>
+              <button type="button" id="tab-challenge" class="tab-button" role="tab" aria-controls="panel-challenge" aria-selected="false" tabindex="-1">Challenge</button>
+              <button type="button" id="tab-codebase" class="tab-button" role="tab" aria-controls="panel-codebase" aria-selected="false" tabindex="-1">Codebase</button>
+            </div>
+            <section id="panel-concept" class="tab-panel" role="tabpanel" aria-labelledby="tab-concept">
+              <article class="markdown-body" set:html={conceptHtml} />
+              <div class="experiment-section">
+                <PythonRunner client:visible initialCode={concept.experiment} storageKey={`${concept.id}:experiment`} filename="experiment.py" presentation="concept" />
+              </div>
+            </section>
+            <section id="panel-challenge" class="tab-panel" role="tabpanel" aria-labelledby="tab-challenge" hidden>
+              <article class="markdown-body challenge-copy" set:html={challengeHtml} />
+              <PythonRunner client:visible initialCode={''} storageKey={`${concept.id}:challenge`} filename="solution.py" />
+            </section>
+            <section id="panel-codebase" class="tab-panel" role="tabpanel" aria-labelledby="tab-codebase" hidden>
+              <div class="codebase-toolbar"><span>{concept.implementation}</span><div><button type="button" id="copy-code">Copy code</button><button type="button" id="download-code">Download</button><a href={`https://github.com/VMV09/project-python/blob/main/${concept.implementation}`} target="_blank" rel="noopener noreferrer">View source ↗</a></div></div>
+              <div class="codebase-view" set:html={codeHtml} />
+              <textarea id="codebase-source" class="visually-hidden" readonly>{concept.implementationCode}</textarea>
+              <h2 class="run-heading">Run implementation</h2>
+              <PythonRunner client:visible initialCode={concept.implementationCode} readOnly={true} filename={concept.implementation.split('/').at(-1)} />
+            </section>
+            <footer class="concept-pagination"><div>{previous ? <a href={`${base}concepts/${previous.id}/`}>← Previous<span>{previous.title}</span></a> : <span></span>}</div><div>{next ? <a href={`${base}concepts/${next.id}/`}>Next concept →<span>{next.title}</span></a> : <span class="pagination-end">End of published concepts</span>}</div></footer>
+          </> : <section class="empty-curriculum">
+            <div class="concept-eyebrow">THE LEARNING LIBRARY</div>
+            <h1>Built for understanding Python deeply.</h1>
+            <p>Concepts appear here when their explanations, challenges and implementations are ready to publish. The current repository contains {catalog.drafts.length} draft {catalog.drafts.length === 1 ? 'document' : 'documents'}.</p>
+            <div class="empty-rule"></div>
+            <h2>Follow the work</h2>
+            <p>Explore the source, contribute a concept, or return as the curriculum grows.</p>
+            <a class="text-link" href="https://github.com/VMV09/project-python" target="_blank" rel="noopener noreferrer">View repository ↗</a>
+          </section>}
+        </main>
+      </div>
+    </div>
+    <script>
+      import { mountVisualizations } from '../lib/visualizations';
+      mountVisualizations();
+      const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const showTab = (tab: HTMLButtonElement) => {
+        for (const item of tabs) {
+          const active = item === tab;
+          item.setAttribute('aria-selected', String(active));
+          item.tabIndex = active ? 0 : -1;
+          const panel = document.getElementById(item.getAttribute('aria-controls') ?? '');
+          if (panel) panel.hidden = !active;
+        }
+      };
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => showTab(tab));
+        tab.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          const offset = event.key === 'ArrowRight' ? 1 : -1;
+          const next = tabs[(index + offset + tabs.length) % tabs.length];
+          showTab(next);
+          next.focus();
+        });
+      });
+      const closeSidebar = () => { document.documentElement.dataset.sidebar = 'closed'; };
+      document.querySelector('.sidebar-collapse')?.addEventListener('click', () => {
+        document.documentElement.dataset.sidebarCollapsed = 'true';
+        try { localStorage.setItem('project-python:sidebar-collapsed', 'true'); } catch { /* Storage may be unavailable. */ }
+      });
+      document.querySelector('.sidebar-close')?.addEventListener('click', closeSidebar);
+      document.querySelector('#sidebar-backdrop')?.addEventListener('click', closeSidebar);
+      document.querySelectorAll('.sidebar a').forEach((link) => link.addEventListener('click', closeSidebar));
+      document.getElementById('copy-code')?.addEventListener('click', async () => {
+        const source = document.querySelector<HTMLTextAreaElement>('#codebase-source')?.value ?? '';
+        await navigator.clipboard.writeText(source);
+      });
+      document.getElementById('download-code')?.addEventListener('click', () => {
+        const source = document.querySelector<HTMLTextAreaElement>('#codebase-source')?.value ?? '';
+        const name = document.querySelector('.codebase-toolbar span')?.textContent?.split('/').at(-1) ?? 'implementation.py';
+        const url = URL.createObjectURL(new Blob([source], { type: 'text/x-python' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    </script>
+  </body>
+</html>

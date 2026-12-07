@@ -1,0 +1,33 @@
+---
+import { getCatalog, searchText } from '../lib/content';
+import { HeaderTools } from '../components/HeaderTools';
+import '../styles/global.css';
+
+type Props = { title: string };
+const { title } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const catalog = getCatalog(false);
+const searchItems = catalog.published.map((item) => ({ id: item.id, title: item.title, category: item.category, description: item.description, text: searchText(item) }));
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111217" />
+    <title>{title} · project.python</title>
+    <script is:inline>try { document.documentElement.dataset.theme = localStorage.getItem('project-python:theme') === 'light' ? 'light' : 'dark'; } catch { /* Browser storage may be unavailable. */ }</script>
+  </head>
+  <body>
+    <div class="app-frame account-frame">
+      <header class="app-header"><a class="brand" href={base} aria-label="project.python home"><svg class="brand-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" role="img" aria-label="Terminal icon"><rect x="2.5" y="2.5" width="23" height="23" rx="5" stroke="currentColor" stroke-width="3"/><path d="m8.3 10 4.4 4-4.4 4M14.6 18h5.1" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>project.python</span></a><HeaderTools client:load items={searchItems} base={base} /></header>
+      <main class="account-main"><a class="account-back" href={base}>← Back to learning</a><slot /></main>
+    </div>
+  </body>
+</html>
+<style>
+  .account-main { width: min(480px, calc(100% - 36px)); margin: 70px auto 60px; }
+  .account-back { display: inline-block; margin-bottom: 35px; color: var(--muted); font-size: 14px; }
+  .account-back:hover { color: var(--accent); }
+  @media (max-width: 600px) { .account-main { margin: 35px auto 40px; } }
+</style>
