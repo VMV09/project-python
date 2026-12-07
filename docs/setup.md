@@ -18,6 +18,10 @@ create a Supabase project and replace the two placeholder values in `website/.en
 - `PUBLIC_SUPABASE_URL`: project URL.
 - `PUBLIC_SUPABASE_PUBLISHABLE_KEY`: public browser key.
 
+The project URL is the `https://<project-ref>.supabase.co` API origin shown in
+Supabase Project Settings → API, not the `supabase.com/dashboard/project/...`
+dashboard address. Keep the local `.env` file untracked.
+
 Only publishable values may use the `PUBLIC_` prefix. Never put a service-role key,
 database password or other secret in the website environment. Use `PUBLIC_BASE_PATH=/`
 and `PUBLIC_SITE_URL=http://localhost:4321` during local development.
@@ -34,8 +38,10 @@ the author's control. Formatting checks only inspect files and never rewrite the
 ## Supabase
 
 1. Create a Supabase project and enable email/password Auth with email confirmation.
-2. Apply the migration in `supabase/migrations/` using the Supabase SQL editor or a
-   linked Supabase CLI project. Apply migration files in filename order.
+2. Open the project's **SQL Editor → New query**, paste the complete contents of
+   `supabase/migrations/202612070001_learning_progress.sql`, and select **Run**.
+   Apply later migration files in filename order. A public browser key cannot
+   apply migrations.
 3. Configure the Auth Site URL to the exact production site URL. For the default
    GitHub Pages project site, add
    `https://<owner>.github.io/<repository-name>/sign-in/` for email confirmation and
@@ -46,6 +52,37 @@ the author's control. Formatting checks only inspect files and never rewrite the
    and deletion against the project before launch.
 5. Schedule the 90-day `learning_activity` cleanup query in
    `supabase/retention.sql` as a private daily Supabase job, or run it manually.
+
+For the default `VMV09/project-python` GitHub Pages address, the exact Auth
+**Redirect URLs** are:
+
+```text
+http://localhost:4321/sign-in/
+http://localhost:4321/reset-password/
+https://vmv09.github.io/project-python/sign-in/
+https://vmv09.github.io/project-python/reset-password/
+```
+
+Set the Auth **Site URL** to `http://localhost:4321/` while testing locally,
+then to `https://vmv09.github.io/project-python/` when that site is deployed.
+The app supplies the precise confirmation and recovery redirects above. In
+**Authentication → Sign In / Providers → Email**, enable email signups and
+**Confirm Email**. Keep `project_python_private` out of **Data API → Exposed
+schemas**.
+
+After running the migration, the SQL Editor can confirm all four tables have
+Row Level Security enabled:
+
+```sql
+select tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+  and tablename in ('profiles', 'concept_progress', 'bookmarks', 'learning_activity')
+order by tablename;
+```
+
+Each row must show `rowsecurity = true`. Then test with two separate accounts:
+each should see only its own rows, while an anonymous request sees none.
 
 The migration creates user-owned profiles, completions, bookmarks and coarse visit
 activity with Row Level Security. Anonymous progress stays in browser storage until
