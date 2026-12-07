@@ -19,5 +19,6 @@ website/public/content-assets/
 website/coverage/
 website/playwright-report/
 website/test-results/
+supabase/.temp/
 
 *.log
